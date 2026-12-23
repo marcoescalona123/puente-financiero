@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Puente Financiero — Guía y Simulador para Decisiones de Negocio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slatepro: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              700: '#334155',
+              800: '#1e293b',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f4f7fa;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.25);
+    }
+    .decision-card {
+      transition: all 0.2s ease;
+    }
+    .decision-card.active {
+      border-color: #0f172a;
+      background-color: #ffffff;
+      box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.14);
+      transform: translateY(-2px);
+    }
+    .decision-card.active .icon-wrap {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      accent-color: #0f172a;
+    }
+    .fade-in {
+      animation: fadeIn 0.28s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .whiteboard-paper {
+      background-color: #fffef9;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast de confirmación (sin alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slatepro-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Copiado al portapapeles</span>
+  </div>
+
+  <!-- Header con navegación principal de 2 pestañas -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slatepro-900 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="compass" class="w-5 h-5 text-emerald-400"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-slatepro-900 tracking-tight leading-tight">
+              Puente Financiero
+              <span class="text-slate-400 font-normal hidden sm:inline">—</span>
+              <span class="text-emerald-700 font-semibold block sm:inline text-sm sm:text-base">Asistente para Decisiones de Negocio</span>
+            </h1>
+            <p class="text-xs text-slate-500">
+              Guía práctica 1 a 1 para Pablo y simulador en vivo para tomar acuerdos con datos objetivos.
+            </p>
+          </div>
+        </div>
+
+        <!-- Botón de acción contextual -->
+        <button id="header-copy-btn" onclick="copySummary()" class="hidden items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition shrink-0">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>Copiar Resumen para la Junta</span>
+        </button>
+      </div>
+
+      <!-- Pestañas de navegación -->
+      <nav class="flex flex-wrap gap-2 pt-1" aria-label="Secciones principales">
+        <button id="tab-proceso" onclick="switchTab('proceso')" class="tab-btn active inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>1. Proceso para Pablo (Guía 1 a 1)</span>
+        </button>
+        <button id="tab-simulador" onclick="switchTab('simulador')" class="tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>2. Simulador: Puente Financiero (Ejercicio en Vivo)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 1: PROCESO PARA PABLO (GUÍA DE REUNIÓN 1 A 1)                -->
+    <!-- =================================================================== -->
+    <section id="section-proceso" class="space-y-6 fade-in">
+
+      <!-- Banner introductorio -->
+      <div class="bg-slatepro-900 text-white rounded-2xl p-5 sm:p-7 shadow-lg relative overflow-hidden">
+        <div class="absolute right-0 top-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="relative z-10 max-w-3xl space-y-2">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 rounded-full">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            Estrategia de alineación sin choque
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
+            4 pasos para pasar de peticiones aisladas a aliados estratégicos
+          </h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            En lugar de convocar a todos juntos y exponer a quienes no dominan los cálculos financieros, este recorrido guía a Pablo en conversaciones <strong>1 a 1 de 45 minutos</strong> dentro de una empresa de <strong>890 personas y 80 años de trayectoria</strong>, para construir confianza, alinear el objetivo común y hacer un ejercicio real juntos.
+          </p>
+        </div>
+      </div>
+
+      <!-- PASO 1: INVITAR UNO POR UNO -->
+      <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-slatepro-900 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+              1
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-slatepro-900">Invita a cada director uno por uno (45 min)</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                <strong>¿Por qué 1 a 1 antes de la junta plenaria?</strong> Porque en grupo la gente se pone a la defensiva por miedo a quedar en evidencia. En privado, bajan las barreras, escuchas sus presiones reales y conviertes a cada director en tu aliado.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector rápido de área para personalizar el mensaje -->
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Adapta el texto según a quién invitas:</p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setInviteArea('ventas')" id="inv-ventas" class="inv-pill active px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slatepro-900 text-white border border-slatepro-900 transition">Ventas</button>
+            <button onclick="setInviteArea('rrhh')" id="inv-rrhh" class="inv-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-400 transition">RRHH</button>
+            <button onclick="setInviteArea('planta')" id="inv-planta" class="inv-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-400 transition">Planta</button>
+            <button onclick="setInviteArea('marketing')" id="inv-marketing" class="inv-pill px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:border-slate-400 transition">Marketing</button>
+          </div>
+        </div>
+
+        <!-- Recuadro de texto listo para copiar -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+          <p id="invite-text" class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">Hola [Nombre], como parte de mi llegada quiero entender a fondo los retos y prioridades de tu área para apoyarte mejor. Te invito a un café / plática de 40 minutos solo tú y yo, sin agenda de reclamos, para ver cómo podemos empujar juntos mejores resultados comerciales sin sacrificar el flujo y la rentabilidad de la empresa. ¿Qué día te acomoda mejor esta semana?</p>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <span class="text-xs text-slate-500 flex items-center gap-1.5">
+              <i data-lucide="coffee" class="w-3.5 h-3.5 text-amber-600"></i>
+              Tono cercano, colaborativo y sin ego.
+            </span>
+            <button onclick="copyInviteText()" class="inline-flex items-center gap-2 bg-slatepro-900 hover:bg-slatepro-800 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>Copiar invitación</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- PASO 2: LA DINÁMICA DEL CUBO DE RUBIK + 5 REGLAS DE ORO -->
+      <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slatepro-900 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+            2
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slatepro-900">Expón la metáfora del Cubo de Rubik y las 5 Reglas de Oro (Base Harvard PON)</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Compra un Cubo de Rubik real y colócalo justo en medio del escritorio al iniciar la plática. Es el ancla visual que desactiva cualquier pelea personal.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- Guión exacto -->
+          <div class="lg:col-span-7 space-y-4">
+            <blockquote class="bg-slatepro-900 text-white rounded-2xl p-4 sm:p-5 text-sm leading-relaxed border-l-4 border-emerald-400">
+              “Tú ves el <span class="text-rose-300 font-bold">rojo</span>, yo veo el <span class="text-emerald-300 font-bold">verde</span>, pero <strong>ambos debemos querer lo mismo</strong>. Desde tu silla tienes toda la razón de ver rojo y desde la mía tengo toda la razón de ver verde. No se trata de pelear de qué color es el cubo, sino de entender que ambos estamos viendo el mismo cubo.”
+            </blockquote>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Una vez que el director sonríe y asiente con la idea del cubo, establece las <strong>5 reglas del juego</strong> respaldadas por el Programa de Negociación de Harvard (PON) antes de tocar cualquier número.
+            </p>
+          </div>
+        </div>
+
+        <!-- 5 Reglas de la Conversación (Base Harvard PON) -->
+        <div class="rounded-2xl border-2 border-indigo-100 bg-gradient-to-br from-slate-50 to-indigo-50/40 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-slatepro-900 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="scale" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <h4 class="text-sm sm:text-base font-extrabold text-slatepro-900">5 Reglas de la Conversación (Base Harvard PON)</h4>
+            </div>
+            <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-indigo-800 bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-full w-fit">
+              Acuerdos antes de hablar de presupuestos
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5 shadow-sm">
+              <p class="text-xs font-extrabold text-slatepro-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 inline-flex items-center justify-center text-xs shrink-0">1</span>
+                La organización va primero
+              </p>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                <strong>El Cubo completo, no una sola cara:</strong> no gana Ventas, RRHH, Planta ni Finanzas; gana la empresa y los resultados al consejo.
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5 shadow-sm">
+              <p class="text-xs font-extrabold text-slatepro-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-rose-100 text-rose-800 inline-flex items-center justify-center text-xs shrink-0">2</span>
+                Separar a las personas del problema
+              </p>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Duros con los números y supuestos, suaves y respetuosos con la persona. Señalar un riesgo nunca es un ataque personal.
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5 shadow-sm">
+              <p class="text-xs font-extrabold text-slatepro-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 inline-flex items-center justify-center text-xs shrink-0">3</span>
+                Intereses genuinos antes que posturas fijas
+              </p>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Expresar qué necesidad o riesgo real se protege en lugar de defender peticiones rígidas.
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5 shadow-sm md:col-span-1 lg:col-span-1">
+              <p class="text-xs font-extrabold text-slatepro-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-800 inline-flex items-center justify-center text-xs shrink-0">4</span>
+                Prohibido quedarse en A o B: buscamos C o D
+              </p>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                En lugar de votar quién gana, inventar opciones nuevas de beneficio mutuo que protejan el interés de ambas partes.
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-white border border-slate-200 p-3.5 shadow-sm md:col-span-1 lg:col-span-2">
+              <p class="text-xs font-extrabold text-slatepro-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-sky-100 text-sky-800 inline-flex items-center justify-center text-xs shrink-0">5</span>
+                Criterios objetivos, no jerarquía ni intuición
+              </p>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Cuando hay duda deciden los datos del negocio (flujo de caja, margen real, capacidad instalada, ROI) armados en conjunto con el simulador, no el puesto ni la antigüedad.
+              </p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- PASO 3: LOS 5 PORQUÉS / PARA QUÉS + PIZARRÓN DEL OBJETIVO COMÚN -->
+      <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-slatepro-900 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+            3
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slatepro-900">Definir “qué es lo mismo” — Los 5 Porqués / Para qués</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Pregunta <em>“¿para qué?”</em> hasta llegar a la raíz del negocio y anótalo en grande en un pizarrón u hoja de rotafolio.
+            </p>
+          </div>
+        </div>
+
+        <!-- Ejemplo visual de cadena de 5 Para qués -->
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <span class="font-extrabold text-slate-400">1. Petición inicial</span>
+            <p class="font-semibold text-slatepro-900 mt-1">“Quitemos este producto porque deja poco margen.”</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <span class="font-extrabold text-slate-400">2. ¿Para qué?</span>
+            <p class="font-semibold text-slatepro-900 mt-1">“Para no perder tiempo en productos chicos.”</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <span class="font-extrabold text-slate-400">3. ¿Para qué?</span>
+            <p class="font-semibold text-slatepro-900 mt-1">“Para enfocar al equipo en lo más rentable.”</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <span class="font-extrabold text-slate-400">4. ¿Para qué?</span>
+            <p class="font-semibold text-slatepro-900 mt-1">“Para que la utilidad final de la empresa suba.”</p>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+            <span class="font-extrabold text-emerald-700">5. Raíz común</span>
+            <p class="font-bold text-emerald-950 mt-1">“Entregar los mejores resultados al consejo.”</p>
+          </div>
+        </div>
+
+        <!-- Regla de Oro (Alerta destacada) -->
+        <div class="bg-amber-50 border-l-4 border-amber-500 rounded-r-xl p-4 flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+          <div class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+            <strong class="text-amber-900">Regla de oro del pizarrón:</strong> Si alguno de los directores dice <em>“yo quiero ganar más”</em> o <em>“quiero que mi área cumpla su bono”</em>, <strong>ya incumplió la regla</strong>. El objetivo común siempre debe redactarse en función de <strong>entregar los mejores resultados posibles al consejo de inversionistas</strong> y asegurar la salud y permanencia de la empresa.
+          </div>
+        </div>
+
+        <!-- Pizarrón del Objetivo Común interactivo -->
+        <div class="whiteboard-paper rounded-2xl border-2 border-slate-300 p-4 sm:p-5 shadow-inner space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h4 class="text-sm font-extrabold text-slatepro-900 flex items-center gap-2">
+              <i data-lucide="pen-tool" class="w-4 h-4 text-emerald-700"></i>
+              Pizarrón del Objetivo Común (escribe aquí durante la junta)
+            </h4>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="loadCommonGoalExample()" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition">
+                Cargar ejemplo bien redactado
+              </button>
+              <button onclick="copyWhiteboard()" class="text-xs font-bold bg-white hover:bg-slate-100 text-slatepro-900 border border-slate-300 px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                Copiar
+              </button>
+            </div>
+          </div>
+          <textarea id="whiteboard-input" rows="3" placeholder="Ejemplo: Nuestro objetivo común es entregar los mejores resultados posibles al consejo de inversionistas, protegiendo el flujo de caja y asegurando que la empresa crezca de forma sana..." class="w-full bg-white/80 rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base font-semibold text-slatepro-900 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 transition resize-y"></textarea>
+        </div>
+      </article>
+
+      <!-- PASO 4: PRESENTAR EL SIMULADOR Y HACER UN EJERCICIO EN VIVO -->
+      <article class="bg-gradient-to-br from-emerald-600 to-emerald-800 text-white rounded-2xl p-6 sm:p-7 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <div class="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-100 bg-white/15 px-3 py-1 rounded-full">
+            <span>Paso 4 de 4</span>
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+            Encontrar los caminos juntos (C o D)
+          </h3>
+          <p class="text-sm text-emerald-50 leading-relaxed">
+            Cierra la plática presentando el simulador <strong>no como un examen ni un control</strong>, sino como una herramienta de apoyo para que nadie tenga que adivinar qué números pide Finanzas. Hagan un ejercicio rápido juntos con un caso parecido a los que han vivido.
+          </p>
+        </div>
+
+        <button onclick="openSimulatorWithDefaultCase()" class="inline-flex items-center justify-center gap-2.5 bg-white hover:bg-emerald-50 text-slatepro-900 font-extrabold text-sm sm:text-base px-6 py-4 rounded-2xl shadow-xl transition shrink-0 active:scale-[0.99]">
+          <span>Abrir Simulador y hacer un ejercicio juntos</span>
+          <i data-lucide="arrow-right" class="w-5 h-5 text-emerald-700"></i>
+        </button>
+      </article>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 2: SIMULADOR PUENTE FINANCIERO (EJERCICIO EN VIVO)          -->
+    <!-- =================================================================== -->
+    <section id="section-simulador" class="hidden space-y-6 fade-in">
+
+      <!-- 1. SELECTOR INICIAL EN TARJETAS GRANDES -->
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Ejercicio en vivo</span>
+            <h2 class="text-lg font-bold text-slatepro-900">¿Qué decisión quieren evaluar juntos hoy?</h2>
+          </div>
+          <button onclick="switchTab('proceso')" class="text-xs font-semibold text-slate-600 hover:text-slatepro-900 inline-flex items-center gap-1">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            Volver a la Guía 1 a 1
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <button onclick="selectScenario('producto')" id="card-producto" class="decision-card active text-left rounded-2xl border border-slate-200 bg-white/80 p-4 flex flex-col gap-2.5 hover:border-slate-400">
+            <div class="icon-wrap w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center transition">
+              <span class="text-lg">📦</span>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-slatepro-900 leading-snug">Quitar o cambiar un producto</h3>
+              <p class="text-xs text-slate-500 mt-1">¿Conviene sacarlo si ayuda a pagar costos fijos con capacidad al 75%?</p>
+            </div>
+          </button>
+
+          <button onclick="selectScenario('maquina')" id="card-maquina" class="decision-card text-left rounded-2xl border border-slate-200 bg-white/80 p-4 flex flex-col gap-2.5 hover:border-slate-400">
+            <div class="icon-wrap w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center transition">
+              <span class="text-lg">🏭</span>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-slatepro-900 leading-snug">Comprar maquinaria o equipo</h3>
+              <p class="text-xs text-slate-500 mt-1">Calcula ahorros reales, costos ocultos y en cuánto tiempo se paga solo.</p>
+            </div>
+          </button>
+
+          <button onclick="selectScenario('precio')" id="card-precio" class="decision-card text-left rounded-2xl border border-slate-200 bg-white/80 p-4 flex flex-col gap-2.5 hover:border-slate-400">
+            <div class="icon-wrap w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center transition">
+              <span class="text-lg">📈</span>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-slatepro-900 leading-snug">Ajustar precios o campaña</h3>
+              <p class="text-xs text-slate-500 mt-1">¿Qué pasa si subes precio 5% y pierdes 2% de volumen?</p>
+            </div>
+          </button>
+
+          <button onclick="selectScenario('personal')" id="card-personal" class="decision-card text-left rounded-2xl border border-slate-200 bg-white/80 p-4 flex flex-col gap-2.5 hover:border-slate-400">
+            <div class="icon-wrap w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center transition">
+              <span class="text-lg">👥</span>
+            </div>
+            <div>
+              <h3 class="font-bold text-sm text-slatepro-900 leading-snug">Sueldos, bonos o contratar</h3>
+              <p class="text-xs text-slate-500 mt-1">Impacto real en costos fijos, carga social y cuánto más hay que vender.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. ÁREA DE TRABAJO: DATOS + GUÍA "¿DE DÓNDE SACO ESTE DATO?" + SIMULADOR VISUAL -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Columna izquierda: Inputs interactivos con ayuda contextual -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="pb-4 border-b border-slate-100">
+            <h2 id="scenario-title" class="text-lg font-bold text-slatepro-900">Simulador: Quitar o cambiar un producto</h2>
+            <p id="scenario-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Descubre si un producto de "margen pequeño" en realidad te está ayudando a pagar los costos fijos.
+            </p>
+          </div>
+
+          <!-- Analogía simple -->
+          <div id="scenario-analogy" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed flex items-start gap-2.5"></div>
+
+          <!-- Contenedor dinámico de campos con guía "¿De dónde saco este dato?" -->
+          <div id="inputs-container" class="space-y-4"></div>
+        </div>
+
+        <!-- Columna derecha: Simulador Visual (Antes vs. Después) + Semáforo + El Cómo Sí -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-slatepro-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg space-y-5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Impacto en tiempo real</span>
+                <h3 class="text-base font-bold leading-tight mt-0.5">Antes vs. Después</h3>
+              </div>
+              <span id="verdict-badge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30 shrink-0">
+                <span id="verdict-dot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+                <span id="verdict-label">Destruye flujo</span>
+              </span>
+            </div>
+
+            <!-- KPI Principal -->
+            <div class="bg-white/10 rounded-xl p-4 border border-white/10">
+              <p id="kpi-title" class="text-xs text-slate-300 font-medium">Diferencia en utilidad mensual</p>
+              <p id="kpi-value" class="text-3xl font-extrabold tracking-tight mt-1">-$0</p>
+              <p id="kpi-sub" class="text-xs text-slate-300 mt-1">Comparado contra mantener la operación actual.</p>
+            </div>
+
+            <!-- Barras comparativas lado a lado -->
+            <div id="visual-bars-container" class="space-y-3"></div>
+
+            <!-- Veredicto en lenguaje humano -->
+            <div class="pt-3 border-t border-white/15">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Veredicto en español simple</p>
+              <p id="verdict-explanation" class="text-sm text-slate-100 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- Bloque "El Cómo Sí" -->
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-2.5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+              <i data-lucide="compass" class="w-4 h-4 text-emerald-700"></i>
+              El “Cómo Sí” — Opciones C y D para mejorar este caso
+            </h4>
+            <ul id="howto-list" class="text-xs sm:text-sm text-emerald-950 space-y-1.5 list-disc list-inside leading-relaxed"></ul>
+            <div class="pt-2">
+              <button onclick="copySummary()" class="w-full inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>Copiar Resumen para la Junta</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong>Puente Financiero</strong> — Guía 1 a 1 y Simulador para Decisiones de Negocio</span>
+      <span>Diseñado para crear aliados y decidir con datos objetivos.</span>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // NAVEGACIÓN ENTRE PESTAÑAS
+    // =========================================================================
+    function switchTab(tab) {
+      const secProceso = document.getElementById('section-proceso');
+      const secSim = document.getElementById('section-simulador');
+      const btnProceso = document.getElementById('tab-proceso');
+      const btnSim = document.getElementById('tab-simulador');
+      const headerCopy = document.getElementById('header-copy-btn');
+
+      if (tab === 'proceso') {
+        secProceso.classList.remove('hidden');
+        secSim.classList.add('hidden');
+        btnProceso.classList.add('active');
+        btnSim.classList.remove('active');
+        headerCopy.classList.add('hidden');
+        headerCopy.classList.remove('inline-flex');
+      } else {
+        secProceso.classList.add('hidden');
+        secSim.classList.remove('hidden');
+        btnProceso.classList.remove('active');
+        btnSim.classList.add('active');
+        headerCopy.classList.remove('hidden');
+        headerCopy.classList.add('inline-flex');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function openSimulatorWithDefaultCase() {
+      selectScenario('producto');
+      switchTab('simulador');
+    }
+
+    // =========================================================================
+    // SECCIÓN 1: INVITACIONES 1 A 1 Y PIZARRÓN DEL OBJETIVO COMÚN
+    // =========================================================================
+    const INVITE_MESSAGES = {
+      ventas: "Hola [Nombre], como parte de mi llegada quiero entender a fondo los retos y prioridades de tu área para apoyarte mejor. Te invito a un café / plática de 45 minutos solo tú y yo, sin agenda de reclamos, para ver cómo podemos empujar juntos mejores resultados comerciales sin sacrificar el flujo y la rentabilidad de la empresa. ¿Qué día te acomoda mejor esta semana?",
+      rrhh: "Hola [Nombre], como parte de mi llegada quiero entender a fondo los retos y prioridades de tu área para apoyarte mejor. Te invito a un café / plática de 45 minutos solo tú y yo, sin agenda de reclamos, para revisar juntos cómo proteger al equipo ante los cambios laborales actuales sin comprometer la liquidez de la empresa. ¿Qué día te acomoda mejor esta semana?",
+      planta: "Hola [Nombre], como parte de mi llegada quiero entender a fondo los retos y prioridades de tu área para apoyarte mejor. Te invito a un café / plática de 45 minutos solo tú y yo, sin agenda de reclamos, para ver qué inversiones o ajustes necesita Planta y cómo respaldarlos juntos con números claros. ¿Qué día te acomoda mejor esta semana?",
+      marketing: "Hola [Nombre], como parte de mi llegada quiero entender a fondo los retos y prioridades de tu área para apoyarte mejor. Te invito a un café / plática de 45 minutos solo tú y yo, sin agenda de reclamos, para alinear juntos precios, portafolio y campañas que fortalezcan el flujo de la empresa. ¿Qué día te acomoda mejor esta semana?"
+    };
+
+    function setInviteArea(area) {
+      document.getElementById('invite-text').textContent = INVITE_MESSAGES[area];
+      document.querySelectorAll('.inv-pill').forEach(p => {
+        p.classList.remove('active', 'bg-slatepro-900', 'text-white', 'border-slatepro-900');
+        p.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
+      });
+      const activeBtn = document.getElementById(`inv-${area}`);
+      activeBtn.classList.add('active', 'bg-slatepro-900', 'text-white', 'border-slatepro-900');
+      activeBtn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+    }
+
+    function copyTextFallback(text, msg) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg);
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function copyInviteText() {
+      const text = document.getElementById('invite-text').textContent.trim();
+      copyTextFallback(text, 'Texto de invitación copiado');
+    }
+
+    function loadCommonGoalExample() {
+      document.getElementById('whiteboard-input').value =
+        "Nuestro objetivo común es entregar los mejores resultados posibles al consejo de inversionistas, protegiendo el flujo de caja, la rentabilidad real y la permanencia sana de la empresa por muchos años más.";
+      showToast('Ejemplo cargado en el pizarrón');
+    }
+
+    function copyWhiteboard() {
+      const text = document.getElementById('whiteboard-input').value.trim();
+      if (!text) {
+        showToast('Escribe primero un objetivo en el pizarrón');
+        return;
+      }
+      copyTextFallback(`🎯 OBJETIVO COMÚN ACORDADO:\n${text}`, 'Objetivo común copiado');
+    }
+
+    // =========================================================================
+    // SECCIÓN 2: DEFINICIÓN DE LOS 4 ESCENARIOS DEL SIMULADOR
+    // =========================================================================
+    const SCENARIOS = {
+      producto: {
+        title: "Simulador: Quitar o cambiar un producto",
+        subtitle: "Descubre si un producto de 'margen pequeño' en realidad te ayuda a pagar la renta, la luz y la nómina.",
+        analogy: "Si tu camión de reparto sale al <strong>75% de su capacidad</strong>, ya estás pagando gasolina y chofer. Aunque un producto deje poca ganancia por unidad, cada peso que sobra después de su material ayuda a pagar los <strong>costos fijos</strong> de la empresa.",
+        fields: [
+          {
+            id: "sales",
+            label: "Ventas mensuales de este producto ($ MXN)",
+            type: "number",
+            step: 5000,
+            default: 180000,
+            exampleValue: 180000,
+            sourceHint: "Pídeselo al reporte de facturación del ERP (o a Ventas por SKU de los últimos 3 meses promedio)."
+          },
+          {
+            id: "varCostPct",
+            label: "Costo variable (% del precio: materia prima, empaque, comisión)",
+            type: "range",
+            min: 10,
+            max: 98,
+            step: 1,
+            unit: "%",
+            default: 82,
+            exampleValue: 82,
+            sourceHint: "Pregúntale a Compras por el último costo de materia prima y empaque, y suma comisiones de venta."
+          },
+          {
+            id: "fixedCosts",
+            label: "Costos fijos que NO se van aunque quites el producto ($/mes)",
+            type: "number",
+            step: 10000,
+            default: 250000,
+            exampleValue: 250000,
+            sourceHint: "Pídele a Contabilidad/Finanzas la renta, nómina fija, luz y depreciación mensual de la planta/distribución."
+          },
+          {
+            id: "capacityPct",
+            label: "Capacidad actual de planta o distribución ocupada (%)",
+            type: "range",
+            min: 30,
+            max: 100,
+            step: 1,
+            unit: "%",
+            default: 75,
+            exampleValue: 75,
+            sourceHint: "Revisa con Logística cuántos camiones salen con espacio libre o con Planta las horas libres de máquina."
+          }
+        ]
+      },
+      maquina: {
+        title: "Simulador: Comprar maquinaria o equipo nuevo",
+        subtitle: "Evalúa la inversión real (sin olvidar costos ocultos) y en cuántos meses se paga sola.",
+        analogy: "Comprar una máquina es como cambiar un coche viejo que gasta mucha gasolina: no solo importa cuánto cuesta en la agencia, sino cuánto <strong>ahorras de verdad cada mes</strong> en fallas, merma y tiempo extra.",
+        fields: [
+          {
+            id: "invest",
+            label: "Precio de la máquina o equipo ($ MXN)",
+            type: "number",
+            step: 10000,
+            default: 420000,
+            exampleValue: 420000,
+            sourceHint: "Cotización formal de Compras o proveedor (pide 2 opciones si es posible)."
+          },
+          {
+            id: "hiddenCost",
+            label: "Costos ocultos de arranque (instalación, capacitación, envío)",
+            type: "number",
+            step: 5000,
+            default: 65000,
+            exampleValue: 65000,
+            sourceHint: "Pregúntale a Mantenimiento/Planta por adecuaciones eléctricas, flete, instalación y curva de aprendizaje."
+          },
+          {
+            id: "monthlySaving",
+            label: "Ahorro mensual esperado (merma, tiempo extra, reparaciones)",
+            type: "number",
+            step: 5000,
+            default: 52000,
+            exampleValue: 52000,
+            sourceHint: "Revisa con Calidad los kg de merma del último mes y con RRHH las horas extra pagadas en esa línea."
+          },
+          {
+            id: "extraMargin",
+            label: "Ganancia extra mensual por producir/vender más",
+            type: "number",
+            step: 5000,
+            default: 15000,
+            exampleValue: 15000,
+            sourceHint: "Pide a Ventas si hay pedidos rechazados por falta de capacidad y usa solo la utilidad neta, no la venta total."
+          }
+        ]
+      },
+      precio: {
+        title: "Simulador: Ajustar precios o lanzar campaña",
+        subtitle: "Mira el efecto real cuando subes precio y algunos clientes dejan de comprar (elasticidad simple).",
+        analogy: "Subir el precio un poquito rara vez significa vender cero. Muchas veces, aunque pierdas un pequeño porcentaje de volumen, <strong>cada unidad que sí vendes deja mucha más ganancia</strong>.",
+        fields: [
+          {
+            id: "baseSales",
+            label: "Ventas mensuales actuales de la línea ($ MXN)",
+            type: "number",
+            step: 10000,
+            default: 300000,
+            exampleValue: 300000,
+            sourceHint: "Reporte mensual de facturación de Ventas o ERP para los productos a ajustar."
+          },
+          {
+            id: "grossMarginPct",
+            label: "Margen bruto actual (% que queda después del costo del producto)",
+            type: "range",
+            min: 10,
+            max: 80,
+            step: 1,
+            unit: "%",
+            default: 30,
+            exampleValue: 30,
+            sourceHint: "Pregúntale a Finanzas o Compras la diferencia entre precio de venta y costo directo del producto."
+          },
+          {
+            id: "priceChangePct",
+            label: "Ajuste de precio planeado (%)",
+            type: "range",
+            min: -10,
+            max: 20,
+            step: 1,
+            unit: "%",
+            default: 5,
+            exampleValue: 5,
+            sourceHint: "Revisa con Marketing o Inteligencia Comercial a qué precio vende la competencia directa."
+          },
+          {
+            id: "volumeDropPct",
+            label: "Volumen que estimas perder (o ganar si bajas precio) (%)",
+            type: "range",
+            min: -15,
+            max: 25,
+            step: 1,
+            unit: "%",
+            default: 2,
+            exampleValue: 2,
+            sourceHint: "Valida con 3 vendedores clave qué tan sensibles al precio son los clientes de esa línea."
+          }
+        ]
+      },
+      personal: {
+        title: "Simulador: Sueldos, bonos o contratar personal",
+        subtitle: "Calcula el costo real con carga social y cuánto más debe vender la empresa para pagarlo.",
+        analogy: "Cuando contratas a alguien o subes sueldos, el compromiso se vuelve un <strong>costo fijo mensual</strong>. El truco es saber cuántas ventas adicionales (o qué ahorro) se necesitan para que se pague solo.",
+        fields: [
+          {
+            id: "basePayroll",
+            label: "Aumento mensual total o sueldo bruto del nuevo puesto ($ MXN)",
+            type: "number",
+            step: 5000,
+            default: 40000,
+            exampleValue: 40000,
+            sourceHint: "Pídeselo a Recursos Humanos (tabulador salarial o simulación de incremento)."
+          },
+          {
+            id: "socialLoadPct",
+            label: "Carga social e impuestos (IMSS, Infonavit, aguinaldo, etc. %)",
+            type: "range",
+            min: 15,
+            max: 45,
+            step: 1,
+            unit: "%",
+            default: 32,
+            exampleValue: 32,
+            sourceHint: "Confírmalo con RRHH o Nóminas (en México suele rondar entre 28% y 38% sobre sueldo bruto)."
+          },
+          {
+            id: "avgMarginPct",
+            label: "Margen promedio que gana la empresa por cada venta (%)",
+            type: "range",
+            min: 10,
+            max: 60,
+            step: 1,
+            unit: "%",
+            default: 25,
+            exampleValue: 25,
+            sourceHint: "Pídele a Finanzas el margen de contribución promedio de la compañía."
+          },
+          {
+            id: "expectedBenefit",
+            label: "Ahorro o ganancia extra mensual que generará este cambio ($ MXN)",
+            type: "number",
+            step: 5000,
+            default: 20000,
+            exampleValue: 20000,
+            sourceHint: "Estima con tu equipo: menos rotación, menos tiempo extra o clientes nuevos atendidos."
+          }
+        ]
+      }
+    };
+
+    let currentScenario = 'producto';
+    let values = {};
+    let openHints = {};
+
+    function formatMXN(num) {
+      const n = Number(num) || 0;
+      const sign = n < 0 ? '-' : '';
+      return sign + new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+        maximumFractionDigits: 0
+      }).format(Math.abs(n));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.add('hidden');
+        t.classList.remove('flex');
+      }, 3000);
+    }
+
+    function selectScenario(key) {
+      currentScenario = key;
+      openHints = {};
+
+      document.querySelectorAll('.decision-card').forEach(c => c.classList.remove('active'));
+      document.getElementById(`card-${key}`).classList.add('active');
+
+      const sc = SCENARIOS[key];
+      document.getElementById('scenario-title').textContent = sc.title;
+      document.getElementById('scenario-subtitle').textContent = sc.subtitle;
+      document.getElementById('scenario-analogy').innerHTML = `
+        <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500 mt-0.5 shrink-0"></i>
+        <div><strong>Piénsalo así:</strong> ${sc.analogy}</div>
+      `;
+
+      values = {};
+      sc.fields.forEach(f => { values[f.id] = f.default; });
+
+      renderInputs();
+      calculateAndRender();
+      lucide.createIcons();
+    }
+
+    function renderInputs() {
+      const sc = SCENARIOS[currentScenario];
+      const container = document.getElementById('inputs-container');
+      container.innerHTML = '';
+
+      sc.fields.forEach(f => {
+        const val = values[f.id];
+        const isOpen = !!openHints[f.id];
+        const wrap = document.createElement('div');
+        wrap.className = 'rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 sm:p-4 transition';
+
+        let controlHtml = '';
+        if (f.type === 'range') {
+          controlHtml = `
+            <div class="flex items-center gap-3 mt-1.5">
+              <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${val}"
+                oninput="updateField('${f.id}', this.value)"
+                class="flex-1 h-2 bg-slate-200 rounded-lg cursor-pointer" />
+              <span id="val-${f.id}" class="min-w-[54px] text-right font-extrabold text-sm text-slatepro-900 bg-white border border-slate-200 rounded-lg px-2 py-1">${val}${f.unit || ''}</span>
+            </div>
+          `;
+        } else {
+          controlHtml = `
+            <div class="relative mt-1.5">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+              <input type="number" step="${f.step || 1000}" value="${val}"
+                oninput="updateField('${f.id}', this.value)"
+                class="w-full rounded-xl border border-slate-300 bg-white pl-8 pr-4 py-2 text-sm font-bold text-slatepro-900 focus:outline-none focus:ring-2 focus:ring-slatepro-900/15 focus:border-slatepro-900 transition" />
+            </div>
+          `;
+        }
+
+        wrap.innerHTML = `
+          <label class="text-xs sm:text-sm font-semibold text-slatepro-900">${f.label}</label>
+          ${controlHtml}
+          <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="toggleHint('${f.id}')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 hover:text-sky-900 transition">
+              <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+              <span>¿No tienes este dato? Mira dónde pedirlo</span>
+            </button>
+            <button type="button" onclick="applyExample('${f.id}', ${f.exampleValue})" class="text-[11px] font-semibold text-slate-600 hover:text-slatepro-900 bg-white border border-slate-200 hover:border-slate-400 px-2.5 py-1 rounded-lg transition">
+              Usar estimado de ejemplo
+            </button>
+          </div>
+          <div id="hint-${f.id}" class="${isOpen ? 'block' : 'hidden'} mt-2.5 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 leading-relaxed fade-in">
+            <strong class="text-sky-900">Dónde pedirlo:</strong> ${f.sourceHint}
+          </div>
+        `;
+        container.appendChild(wrap);
+      });
+    }
+
+    function updateField(id, rawValue) {
+      values[id] = parseFloat(rawValue) || 0;
+      const valBadge = document.getElementById(`val-${id}`);
+      if (valBadge) {
+        const f = SCENARIOS[currentScenario].fields.find(x => x.id === id);
+        valBadge.textContent = `${values[id]}${f.unit || ''}`;
+      }
+      calculateAndRender();
+    }
+
+    function toggleHint(id) {
+      openHints[id] = !openHints[id];
+      const el = document.getElementById(`hint-${id}`);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    function applyExample(id, val) {
+      values[id] = val;
+      renderInputs();
+      calculateAndRender();
+      lucide.createIcons();
+      showToast('Estimado de ejemplo aplicado');
+    }
+
+    function setVerdict(level, label, explanation, howTos) {
+      const badge = document.getElementById('verdict-badge');
+      const dot = document.getElementById('verdict-dot');
+      document.getElementById('verdict-label').textContent = label;
+      document.getElementById('verdict-explanation').innerHTML = explanation;
+
+      if (level === 'green') {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else if (level === 'amber') {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30 shrink-0';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+      }
+
+      const ul = document.getElementById('howto-list');
+      ul.innerHTML = howTos.map(item => `<li>${item}</li>`).join('');
+    }
+
+    function renderBars(items) {
+      const container = document.getElementById('visual-bars-container');
+      const maxVal = Math.max(...items.map(i => Math.abs(i.value)), 1);
+      container.innerHTML = items.map(i => {
+        const pct = Math.max(8, Math.round((Math.abs(i.value) / maxVal) * 100));
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="text-slate-200 font-medium">${i.label}</span>
+              <span class="font-bold ${i.textColor || 'text-white'}">${formatMXN(i.value)}</span>
+            </div>
+            <div class="w-full h-3.5 bg-white/10 rounded-full overflow-hidden">
+              <div class="h-full ${i.barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function calculateAndRender() {
+      const kpiTitle = document.getElementById('kpi-title');
+      const kpiVal = document.getElementById('kpi-value');
+      const kpiSub = document.getElementById('kpi-sub');
+
+      if (currentScenario === 'producto') {
+        const sales = values.sales || 0;
+        const varCostPct = values.varCostPct || 0;
+        const fixedCosts = values.fixedCosts || 0;
+        const capacityPct = values.capacityPct || 75;
+
+        const contribution = sales * (1 - varCostPct / 100);
+        kpiTitle.textContent = 'Dinero mensual que DEJARÍA de entrar para costos fijos';
+        kpiVal.textContent = formatMXN(-contribution);
+        kpiSub.textContent = `Aporte real del producto (margen de contribución: ${(100 - varCostPct).toFixed(0)}%)`;
+
+        renderBars([
+          { label: 'CON el producto (ayuda a pagar renta y nómina)', value: contribution, barColor: 'bg-emerald-400', textColor: 'text-emerald-300' },
+          { label: 'SIN el producto (si no lo sustituyes)', value: 0, barColor: 'bg-rose-400', textColor: 'text-rose-300' },
+          { label: 'Costos fijos que siguen iguales cada mes', value: fixedCosts, barColor: 'bg-slate-400', textColor: 'text-slate-200' }
+        ]);
+
+        if (contribution > 0 && capacityPct < 90) {
+          setVerdict(
+            'red',
+            'Destruye flujo',
+            `Aunque su margen parece pequeño (${(100 - varCostPct).toFixed(0)}%), mete <strong>${formatMXN(contribution)}/mes</strong> para ayudar a pagar costos fijos. Con capacidad al <strong>${capacityPct}%</strong>, quitarlo sin sustituirlo baja la utilidad total.`,
+            [
+              'Mantén el producto mientras haya capacidad libre y revisa subir su precio 3% a 5%.',
+              'Véndelo en paquete junto con productos de mayor margen para mejorar el ticket.',
+              'Solo quítalo si ya tienes otro producto confirmado que ocupe ese espacio y deje más dinero.'
+            ]
+          );
+        } else if (contribution > 0 && capacityPct >= 90) {
+          setVerdict(
+            'amber',
+            'Requiere ajuste',
+            `Tu capacidad está casi llena (<strong>${capacityPct}%</strong>). Solo conviene quitarlo si usas ese espacio para un producto que deje más de <strong>${formatMXN(contribution)}/mes</strong>.`,
+            [
+              'Compara el margen por hora de máquina contra el producto sustituto.',
+              'Ajusta el pedido mínimo para no frenar líneas más rentables.'
+            ]
+          );
+        } else {
+          setVerdict(
+            'green',
+            'Suma valor al quitarlo',
+            `Este producto no deja nada para pagar costos fijos (o pierde dinero). Aquí sí tiene sentido revisarlo o ajustar su precio.`,
+            [
+              'Evalúa descontinuarlo de inmediato o renegociar el costo de materia prima con Compras.',
+              'Avisa a Ventas con anticipación para migrar a los clientes a un producto equivalente.'
+            ]
+          );
+        }
+      }
+
+      else if (currentScenario === 'maquina') {
+        const totalCost = (values.invest || 0) + (values.hiddenCost || 0);
+        const monthlyBenefit = (values.monthlySaving || 0) + (values.extraMargin || 0);
+        const netYear1 = (monthlyBenefit * 12) - totalCost;
+        const payback = monthlyBenefit > 0 ? totalCost / monthlyBenefit : 999;
+
+        kpiTitle.textContent = 'Tiempo estimado para pagarse solo (Payback)';
+        kpiVal.textContent = monthlyBenefit > 0 ? `${payback.toFixed(1)} meses` : 'Sin retorno';
+        kpiSub.textContent = `Costo total con instalación y extras: ${formatMXN(totalCost)}`;
+
+        renderBars([
+          { label: 'Beneficio acumulado en 12 meses', value: monthlyBenefit * 12, barColor: 'bg-emerald-400', textColor: 'text-emerald-300' },
+          { label: 'Inversión total (con costos ocultos)', value: totalCost, barColor: 'bg-amber-400', textColor: 'text-amber-200' }
+        ]);
+
+        if (payback <= 9) {
+          setVerdict('green', 'Suma valor', `¡Sólido! Se recupera en <strong>${payback.toFixed(1)} meses</strong> y deja una ganancia neta de <strong>${formatMXN(netYear1)}</strong> el primer año.`, [
+            'Confirma con el proveedor garantías de arranque y tiempos de entrega.',
+            'Documenta los ahorros mensuales reales contra la línea base actual.'
+          ]);
+        } else if (payback <= 14) {
+          setVerdict('amber', 'Requiere ajuste', `Se paga en <strong>${payback.toFixed(1)} meses</strong>. Conviene negociar pago en parcialidades o revisar costos ocultos.`, [
+            'Negocia arrendamiento o pago financiado para no golpear el flujo de un solo jalón.',
+            'Revisa si existe equipo seminuevo certificado que baje el costo inicial.'
+          ]);
+        } else {
+          setVerdict('red', 'Destruye flujo', `Tardaría <strong>${payback > 100 ? 'mucho' : payback.toFixed(1) + ' meses'}</strong> en recuperarse. Revisa alternativas antes de invertir.`, [
+            'Evalúa reparar/optimizar la máquina actual o maquilar una parte con un tercero.',
+            'Valida con Ventas si realmente hay pedidos extra asegurados para llenar la capacidad.'
+          ]);
+        }
+      }
+
+      else if (currentScenario === 'precio') {
+        const baseSales = values.baseSales || 0;
+        const gm = (values.grossMarginPct || 0) / 100;
+        const priceChg = (values.priceChangePct || 0) / 100;
+        const volDrop = (values.volumeDropPct || 0) / 100;
+
+        const profitBefore = baseSales * gm;
+        const newVolumeFactor = Math.max(0, 1 - volDrop);
+        const unitCostBefore = baseSales * (1 - gm);
+        const newSales = baseSales * (1 + priceChg) * newVolumeFactor;
+        const profitAfter = newSales - (unitCostBefore * newVolumeFactor);
+        const diff = profitAfter - profitBefore;
+
+        kpiTitle.textContent = 'Cambio en ganancia bruta mensual';
+        kpiVal.textContent = (diff >= 0 ? '+' : '') + formatMXN(diff);
+        kpiSub.textContent = `Nueva venta mensual estimada: ${formatMXN(newSales)}`;
+
+        renderBars([
+          { label: 'Ganancia actual (ANTES)', value: profitBefore, barColor: 'bg-slate-400', textColor: 'text-slate-200' },
+          { label: 'Ganancia estimada (DESPUÉS)', value: profitAfter, barColor: diff >= 0 ? 'bg-emerald-400' : 'bg-rose-400', textColor: diff >= 0 ? 'text-emerald-300' : 'text-rose-300' }
+        ]);
+
+        if (diff > 5000) {
+          setVerdict('green', 'Suma valor', `Aunque baje un poco el volumen, te quedarían <strong>${formatMXN(diff)} extra al mes</strong>.`, [
+            'Haz una prueba piloto durante 30 días en un grupo pequeño de clientes o productos.',
+            'Comunica el ajuste resaltando calidad, servicio o disponibilidad.'
+          ]);
+        } else if (diff >= -2000) {
+          setVerdict('amber', 'Requiere ajuste', `El resultado queda casi igual (<strong>${formatMXN(diff)}/mes</strong>). Afina el porcentaje con Ventas.`, [
+            'Segmenta: sube más en productos donde no tienes competencia directa.',
+            'Crea una escalera de precios clara (básico, estándar y premium).'
+          ]);
+        } else {
+          setVerdict('red', 'Destruye flujo', `La pérdida de clientes pesa más que el ajuste de precio: perderías <strong>${formatMXN(Math.abs(diff))}/mes</strong>.`, [
+            'Aplica el ajuste de forma escalonada (ej. 2% ahora y 2% en 6 meses).',
+            'Protege el precio a tus clientes más leales con descuentos por volumen.'
+          ]);
+        }
+      }
+
+      else if (currentScenario === 'personal') {
+        const basePayroll = values.basePayroll || 0;
+        const load = (values.socialLoadPct || 0) / 100;
+        const avgMargin = (values.avgMarginPct || 1) / 100;
+        const expectedBenefit = values.expectedBenefit || 0;
+
+        const realMonthlyCost = basePayroll * (1 + load);
+        const neededExtraSales = realMonthlyCost / avgMargin;
+        const netImpact = expectedBenefit - realMonthlyCost;
+
+        kpiTitle.textContent = 'Costo real mensual (con carga social)';
+        kpiVal.textContent = formatMXN(realMonthlyCost);
+        kpiSub.textContent = `Para pagarlo solo, se necesita vender ${formatMXN(neededExtraSales)} más al mes`;
+
+        renderBars([
+          { label: 'Beneficio / ahorro que esperas generar', value: expectedBenefit, barColor: 'bg-emerald-400', textColor: 'text-emerald-300' },
+          { label: 'Costo real mensual fijo (con IMSS/impuestos)', value: realMonthlyCost, barColor: 'bg-rose-400', textColor: 'text-rose-300' }
+        ]);
+
+        if (netImpact >= 0) {
+          setVerdict('green', 'Suma valor', `El cambio se paga solo y deja <strong>${formatMXN(netImpact)}/mes</strong> a favor.`, [
+            'Define un indicador claro para medir ese beneficio cada mes.',
+            'Vincula el bono o incentivo a la rentabilidad neta, no solo a ventas brutas.'
+          ]);
+        } else if (Math.abs(netImpact) < realMonthlyCost * 0.4) {
+          setVerdict('amber', 'Requiere ajuste', `Falta cubrir <strong>${formatMXN(Math.abs(netImpact))}/mes</strong>. Considera un esquema mixto.`, [
+            'Convierte parte del aumento en un bono variable pagado solo si se cumple la meta.',
+            'Evalúa una contratación temporal o por proyecto antes de volverlo costo fijo.'
+          ]);
+        } else {
+          setVerdict('red', 'Destruye flujo', `Aumenta el costo fijo en <strong>${formatMXN(realMonthlyCost)}/mes</strong> sin cobertura clara.`, [
+            'Revisa si se puede cubrir redistribuyendo tareas o mejorando procesos actuales.',
+            'Presenta un plan escalonado por fases ligado al crecimiento real de ingresos.'
+          ]);
+        }
+      }
+    }
+
+    function copySummary() {
+      const sc = SCENARIOS[currentScenario];
+      const verdict = document.getElementById('verdict-label').textContent;
+      const kpiTitle = document.getElementById('kpi-title').textContent;
+      const kpiValue = document.getElementById('kpi-value').textContent;
+      const commonGoal = document.getElementById('whiteboard-input').value.trim();
+
+      const fieldsSummary = sc.fields.map(f => {
+        const valStr = f.type === 'range' ? `${values[f.id]}${f.unit || ''}` : formatMXN(values[f.id]);
+        return `• ${f.label}: ${valStr}`;
+      }).join('\n');
+
+      const pendingQuestions = sc.fields.map(f => `• Confirmar: ${f.label} (${f.sourceHint})`).join('\n');
+
+      const text = `🤝 RESUMEN PREPARATORIO — JUNTA CON FINANZAS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${commonGoal ? `🎯 Objetivo común: ${commonGoal}\n` : ''}📌 Tipo de decisión: ${sc.title}
+🚦 Semáforo inicial: ${verdict}
+📊 ${kpiTitle}: ${kpiValue}
+
+📝 DATOS Y SUPOSICIONES UTILIZADAS:
+${fieldsSummary}
+
+🔍 DATOS POR CONFIRMAR CON OTRAS ÁREAS:
+${pendingQuestions}
+
+💡 Generado con Puente Financiero para llegar alineados y con datos objetivos.`;
+
+      copyTextFallback(text, 'Resumen copiado (listo para WhatsApp o correo)');
+    }
+
+    // Inicio: abre en la Sección 1 (Proceso para Pablo) y deja el simulador precargado en 'producto'
+    window.addEventListener('DOMContentLoaded', () => {
+      selectScenario('producto');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
